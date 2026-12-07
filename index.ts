@@ -3,13 +3,22 @@ type DeliveryMethod = "pickup" | "courier";
 
 // Форма заказа
 interface Order {
-  name: string;              // название товара
-  price: number;             // цена одной единицы, руб.
-  quantity: number;          // количество
-  delivery: DeliveryMethod;  // способ получения
-  urgent: boolean;           // срочность
+  name: string; // название товара
+  price: number; // цена одной единицы, руб.
+  quantity: number; // количество
+  delivery: DeliveryMethod; // способ получения
+  urgent: boolean; // срочность
 }
 
+// Результат расчёта одного заказа
+interface OrderCalculation {
+  subtotal: number; // подытог
+  delivery: number; // стоимость доставки
+  urgency: number; // доплата за срочность
+  total: number; // итог
+}
+
+// Тарифы: доставка и доплата за срочность
 const DELIVERY_PRICES: Record<DeliveryMethod, number> = {
   pickup: 0,
   courier: 300,
@@ -17,16 +26,22 @@ const DELIVERY_PRICES: Record<DeliveryMethod, number> = {
 
 const URGENT_FEE = 500;
 
-function calculateOrder(order: Order) {
+// Короткая запись для заполнения таблицы сценариев
+function makeOrder(
+  name: string,
+  price: number,
+  quantity: number,
+  delivery: DeliveryMethod,
+  urgent: boolean,
+): Order {
+  return { name, price, quantity, delivery, urgent };
+}
+
+function calculateOrder(order: Order): OrderCalculation {
   const subtotal = order.price * order.quantity;
   const delivery = DELIVERY_PRICES[order.delivery];
   const urgency = order.urgent ? URGENT_FEE : 0;
-  return {
-    subtotal,
-    delivery,
-    urgency,
-    total: subtotal + delivery + urgency,
-  };
+  return { subtotal, delivery, urgency, total: subtotal + delivery + urgency };
 }
 
 function validateOrder(order: Order): string | null {
@@ -42,53 +57,31 @@ function validateOrder(order: Order): string | null {
   return null;
 }
 
+// Строка отчёта по заказу
+function formatOrder(order: Order, calc: OrderCalculation): string {
+  return (
+    `${order.name} | подытог: ${calc.subtotal} | доставка: ${calc.delivery} | ` +
+    `срочность: ${calc.urgency} | итого: ${calc.total}`
+  );
+}
+
 function printOrder(order: Order): void {
   const error = validateOrder(order);
   if (error !== null) {
     console.log(`Ошибка заказа «${order.name}»: ${error}`);
     return;
   }
-  const calc = calculateOrder(order);
-  console.log(
-    `${order.name} | подытог: ${calc.subtotal} | доставка: ${calc.delivery} | ` +
-      `срочность: ${calc.urgency} | итого: ${calc.total}`
-  );
+  console.log(formatOrder(order, calculateOrder(order)));
 }
 
-// Проверочные заказы
-const stickersOrder: Order = {
-  name: "Набор стикеров",
-  price: 250,
-  quantity: 4,
-  delivery: "pickup",
-  urgent: false,
-};
+// Проверочные заказы — в порядке строк таблицы задания
+const orders: Order[] = [
+  makeOrder("Набор стикеров", 250, 4, "pickup", false),
+  makeOrder("Футболка", 1200, 2, "courier", true),
+  makeOrder("Значок", 150, 0, "pickup", false),
+  makeOrder("Плакат", -100, 1, "courier", false),
+];
 
-const tshirtOrder: Order = {
-  name: "Футболка",
-  price: 1200,
-  quantity: 2,
-  delivery: "courier",
-  urgent: true,
-};
-
-const badgeOrder: Order = {
-  name: "Значок",
-  price: 150,
-  quantity: 0,
-  delivery: "pickup",
-  urgent: false,
-};
-
-const posterOrder: Order = {
-  name: "Плакат",
-  price: -100,
-  quantity: 1,
-  delivery: "courier",
-  urgent: false,
-};
-
-printOrder(stickersOrder);
-printOrder(tshirtOrder);
-printOrder(badgeOrder);
-printOrder(posterOrder);
+for (const order of orders) {
+  printOrder(order);
+}
